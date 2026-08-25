@@ -1,11 +1,11 @@
-import { prisma } from '@/lib/db';
+import { db } from '@/lib/db';
 import { stripe } from '@/lib/stripe';
-import bcrypt from 'bcryptjs';
+import { hash } from 'bcryptjs';
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, name } = await request.json();
+    const { email, password } = await request.json();
 
     if (!email || !password) {
       return NextResponse.json(
@@ -14,7 +14,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existingUser = await prisma.user.findUnique({
+    if (password.length < 8) {
+      return NextResponse.json(
+        { error: 'Password must be at least 8 characters' },
+        { status: 400 }
+      );
+    }
+
+    const existingUser = await db.user.findUnique({
       where: { email },
     });
 
@@ -25,23 +32,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await hash(password, 10);
 
     const customer = await stripe.customers.create({
       email,
-      name,
     });
 
-    const user = await prisma.user.create({
+    const user = await db.user.create({
       data: {
         email,
         password: hashedPassword,
-        name,
         stripeCustomerId: customer.id,
       },
     });
 
-    await prisma.subscription.create({
+    await db.subscription.create({
       data: {
         userId: user.id,
         status: 'inactive',
@@ -50,9 +55,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        id: user.id,
+        userId: user.id,
         email: user.email,
-        name: user.name,
       },
       { status: 201 }
     );
