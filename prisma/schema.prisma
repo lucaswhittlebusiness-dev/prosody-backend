@@ -51,3 +51,14 @@ model Conversation {
 
   @@index([userId, date])
 }
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  email     String
+  tokenHash String
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+
+  @@index([email, expiresAt])
+}
