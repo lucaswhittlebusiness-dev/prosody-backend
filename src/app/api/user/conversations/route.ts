@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getConversationCount, getUserSubscription, logConversation } from '@/lib/supabase';
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 
@@ -29,9 +29,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const count = await supabase.getConversationCount(userId);
+    const count = await getConversationCount(userId);
 
-    const subscription = await supabase.getUserSubscription(userId);
+    const subscription = await getUserSubscription(userId);
     const isPremium = subscription?.status === 'active';
     const limit = isPremium ? 999 : 5;
     const remaining = Math.max(0, limit - count);
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    await supabase.logConversation(userId, body.topic, body.duration);
+    await logConversation(userId, body.topic, body.duration);
 
     return NextResponse.json(
       { userId, topic: body.topic, duration: body.duration },
