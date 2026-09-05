@@ -133,3 +133,25 @@ export async function getUserSubscription(userId: string) {
   if (error) throw error;
   return data;
 }
+
+/**
+ * Apple requires in-app account deletion to actually delete the account, not
+ * just deactivate it — removing only the `users`/`subscriptions`/
+ * `conversations` rows would leave the person able to sign back in via
+ * Google/Apple and find a blank profile instead of being gone. `auth.admin.
+ * deleteUser` removes the real Supabase Auth identity; the app rows are
+ * cleaned up first since they aren't cascaded from an auth-user delete.
+ */
+export async function deleteUserAccount(userId: string) {
+  const { error: conversationsError } = await supabase.from('conversations').delete().eq('user_id', userId);
+  if (conversationsError) throw conversationsError;
+
+  const { error: subscriptionError } = await supabase.from('subscriptions').delete().eq('user_id', userId);
+  if (subscriptionError) throw subscriptionError;
+
+  const { error: userError } = await supabase.from('users').delete().eq('id', userId);
+  if (userError) throw userError;
+
+  const { error: authError } = await supabase.auth.admin.deleteUser(userId);
+  if (authError) throw authError;
+}

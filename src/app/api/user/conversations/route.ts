@@ -1,25 +1,6 @@
 import { getConversationCount, getUserSubscription, logConversation } from '@/lib/supabase';
 import { NextRequest, NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
-
-const secret = new TextEncoder().encode(
-  process.env.SUPABASE_JWT_SECRET || 'your-super-secret-jwt-token-with-at-least-32-characters-long'
-);
-
-async function getUserIdFromToken(request: NextRequest): Promise<string | null> {
-  try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return null;
-    }
-
-    const token = authHeader.slice(7);
-    const verified = await jwtVerify(token, secret);
-    return verified.payload.sub as string;
-  } catch {
-    return null;
-  }
-}
+import { getUserIdFromToken } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
